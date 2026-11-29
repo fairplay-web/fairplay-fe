@@ -19,7 +19,7 @@ Fairplay의 React·Vite 웹 프론트엔드 저장소입니다. 팀원·리더·
 ## 프론트엔드 구조
 
 ```mermaid
-flowchart LR
+flowchart TD
     Entry["React 앱"] --> AppRoutes["React Router · 기능별 화면"]
     AppRoutes --> State["컴포넌트 상태 · 조회 훅"]
     State --> Client["공통 API 클라이언트"]
@@ -45,7 +45,9 @@ flowchart LR
 
 공통 조회 훅은 조회 범위가 바뀌면 이전 범위의 응답을 표시하지 않도록 처리합니다. 버전 충돌 등 저장 실패 시에는 입력을 복구하고 최신 상태를 다시 확인할 수 있게 안내합니다. 날짜·시간은 한국 시간의 오프셋 없는 API 문자열을 표시하고 경과 시간 비교가 필요한 곳에서 KST로 해석합니다.
 
-[화면별 기능과 경로](docs/features.md) · [날짜·시간 계약](docs/datetime.md) · [공통 UI 규칙](docs/ui-conventions.md)
+AI 피드백은 검토 대기·진행 중에만 상태를 조회하며 경과 시간에 따라 조회 간격을 늘리고, 브라우저 탭이 숨겨지면 조회를 멈춥니다. 팀 자료 검색은 같은 팀으로 돌아올 때 최근 답변과 질문 초안을 복원하고, 인용을 열면 자료 버전과 원문 위치를 확인합니다.
+
+[화면별 기능과 경로](docs/features.md) · [날짜·시간 계약](docs/datetime.md) · [공통 UI 규칙](docs/ui-conventions.md) · [AI 피드백](src/components/AiReview.jsx) · [팀 자료 검색](src/components/TeamRagSearch.jsx)
 
 ## API 연동과 인증
 
@@ -59,7 +61,7 @@ flowchart LR
 | `VITE_API_PROXY_TARGET` | 로컬 Vite의 `/api` 프록시 대상 | `http://localhost:8080` |
 | `VITE_GOOGLE_CLIENT_ID` | Google 팝업 로그인 | 실제 로그인 시 설정 필요 |
 
-운영 API 프록시와 SPA 경로 처리는 [`vercel.json`](vercel.json)에 정의합니다. Google 클라이언트 비밀키와 OpenAI 키는 프론트엔드에 설정하지 않습니다.
+운영 API 프록시와 SPA 경로 처리는 [`vercel.json`](vercel.json)에 정의합니다. `VITE_` 접두사의 환경변수는 브라우저에 포함되므로 Google 클라이언트 비밀키·OpenAI 키·배포 토큰을 설정하지 않습니다.
 
 [API 연동과 오류 처리](docs/api-integration.md) · [환경변수 예시](.env.example)
 
@@ -77,7 +79,7 @@ flowchart LR
 
 ## 로컬 실행
 
-Node.js 22를 사용합니다. 미리보기만 사용할 때는 환경파일 설정 없이 실행할 수 있습니다.
+Node.js 22와 npm을 사용합니다. 미리보기만 사용할 때는 환경파일 설정 없이 실행할 수 있습니다.
 
 1. 의존성을 설치합니다.
 
