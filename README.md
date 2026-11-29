@@ -1,10 +1,10 @@
 # Fairplay Frontend
 
-Fairplay의 React·Vite 웹 프론트엔드 저장소입니다. 팀원·리더·관리자 화면, 백엔드 API 연동, 예시 데이터 기반 미리보기와 사용자 가이드를 담당합니다.
+Fairplay의 React·Vite 웹 프론트엔드 저장소입니다. 팀원·리더·관리자 화면, 백엔드 API 연동, 예시 데이터 기반 미리보기를 담당합니다.
 
 서비스 목적·주요 기능·화면·사용 흐름은 [조직 소개](https://github.com/fairplay-web)에서 확인할 수 있습니다. 이 문서는 화면 구조와 프론트엔드 개발·실행·검증 방법을 안내합니다.
 
-[서비스 소개](https://github.com/fairplay-web) · [백엔드](https://github.com/fairplay-web/fairplay-be) · [미리보기](https://fairplay-fe.vercel.app/preview) · [사용자 가이드](https://fairplay-fe.vercel.app/preview/exhibition)
+[서비스 소개](https://github.com/fairplay-web) · [백엔드](https://github.com/fairplay-web/fairplay-be) · [미리보기](https://fairplay-fe.vercel.app/preview)
 
 ## 기술 스택
 
@@ -34,7 +34,7 @@ flowchart TD
 | [`src/hooks/`](src/hooks/) | 조회 상태·화면 이동·입력 복구 등 화면에서 공유하는 동작 |
 | [`src/lib/`](src/lib/) | 경로·날짜·입력 검증·상태 판정·점수 표시 |
 | [`src/api/`](src/api/) | 공통 요청·인증·오류 처리와 기능별 API 함수 |
-| [`src/mock/`](src/mock/) | 미리보기 API·예시 자료·사용자 가이드 시나리오 |
+| [`src/mock/`](src/mock/) | 미리보기 API와 예시 자료 |
 | [`src/design-tokens.css`](src/design-tokens.css), [`src/styles.css`](src/styles.css) | 공통 스타일 토큰과 스타일 진입점 |
 | [`tests/`](tests/), [`tests/e2e/`](tests/e2e/) | 단위 테스트와 브라우저 화면 흐름 검증 |
 | [`docs/`](docs/) | 화면별 기능·API·미리보기·UI 연동 기준 |
@@ -45,7 +45,7 @@ flowchart TD
 
 공통 조회 훅은 조회 범위가 바뀌면 이전 범위의 응답을 표시하지 않도록 처리합니다. 버전 충돌 등 저장 실패 시에는 입력을 복구하고 최신 상태를 다시 확인할 수 있게 안내합니다. 날짜·시간은 한국 시간의 오프셋 없는 API 문자열을 표시하고 경과 시간 비교가 필요한 곳에서 KST로 해석합니다.
 
-AI 피드백은 검토 대기·진행 중에만 상태를 조회하며 경과 시간에 따라 조회 간격을 늘리고, 브라우저 탭이 숨겨지면 조회를 멈춥니다. 팀 자료 검색은 같은 팀으로 돌아올 때 최근 답변과 질문 초안을 복원하고, 인용을 열면 자료 버전과 원문 위치를 확인합니다.
+AI 피드백은 검토 대기·진행 중에만 상태를 반복 조회하며 경과 시간에 따라 조회 간격을 늘리고, 브라우저 탭이 숨겨지면 조회를 멈춥니다. 팀 자료 검색은 같은 팀으로 돌아올 때 최근 답변과 질문 초안을 복원하고, 인용을 열면 자료 버전과 원문 위치를 확인합니다.
 
 [화면별 기능과 경로](docs/features.md) · [날짜·시간 계약](docs/datetime.md) · [공통 UI 규칙](docs/ui-conventions.md) · [AI 피드백](src/components/AiReview.jsx) · [팀 자료 검색](src/components/TeamRagSearch.jsx)
 
@@ -71,11 +71,10 @@ AI 피드백은 검토 대기·진행 중에만 상태를 조회하며 경과 �
 | --- | --- | --- |
 | 실제 서비스 | `/login`에서 Google 로그인 후 업무 화면으로 이동 | 백엔드 API·세션을 사용하고 서버에 변경을 저장 |
 | 자유 탐색 | `/preview` | 예시 API와 브라우저 저장소 사용. 역할·상황을 선택해 화면 확인 |
-| 사용자 가이드 | `/preview/exhibition` | 독립된 가이드 예시로 단계별 화면 조작. 자유 탐색 상태와 구분 |
 
-공통 요청은 `/preview`와 하위 경로에서 예시 API로 분기합니다. 미리보기는 백엔드와 Google 로그인 없이 실행할 수 있으며, 실제 서버의 업무 데이터나 AI 호출을 사용하지 않습니다. 가이드는 실제 버튼 조작을 안내하지만 작업 완료·평가 제출의 서버 계약을 바꾸지 않습니다.
+공통 요청은 `/preview`와 하위 경로에서 예시 API로 분기합니다. 미리보기는 백엔드와 Google 로그인 없이 실행할 수 있으며, 실제 서버의 업무 데이터나 AI 호출을 사용하지 않습니다.
 
-[미리보기와 가이드의 상태 관리](docs/preview.md) · [미리보기 진입 코드](src/components/PreviewApplication.jsx)
+[미리보기 상태 관리](docs/preview.md) · [미리보기 진입 코드](src/components/PreviewApplication.jsx)
 
 ## 로컬 실행
 
@@ -126,7 +125,7 @@ npm run dev
 | --- | --- |
 | [화면별 기능](docs/features.md) | 화면의 동작과 연결 API 경로 |
 | [API 연동과 오류 처리](docs/api-integration.md) | 요청·인증·조회 상태·저장 실패 처리 |
-| [미리보기와 사용자 가이드](docs/preview.md) | 실행 모드·예시 데이터·가이드 상태 관리 |
+| [미리보기](docs/preview.md) | 실행 모드·예시 데이터·상태 관리 |
 | [날짜·시간 계약](docs/datetime.md) | 한국 시간 입력·표시와 마감 비교 |
 | [공통 UI 규칙](docs/ui-conventions.md) | 공통 화면·입력·상태 표시 기준 |
 | [배포 안내](.github/VERCEL_DEPLOYMENT.md) | Vercel 자동 배포와 설정 |

@@ -46,20 +46,21 @@ try {
       if (screen.scenario !== 'active') {
         await page.getByRole('button', { name: '미리보기 설정', exact: true }).click();
         await page.getByLabel('미리보기 상황', { exact: true }).selectOption(screen.scenario);
+        await page.getByRole('dialog', { name: '미리보기 상황 변경', exact: true })
+          .getByRole('button', { name: '상황 변경', exact: true }).click();
+        await expect(page.getByLabel('미리보기 상황', { exact: true })).toHaveValue(screen.scenario);
       }
       await page.goto(screen.path || `/preview/spaces/1/teams/1/${screen.route}`);
       await expect(page.getByRole('main').getByRole('heading', { name: screen.heading, exact: true })).toBeVisible();
       await expect(page.locator('.skeleton, .resource-loading')).toHaveCount(0);
       if (screen.name === 'tasks') await expect(page.locator('.task-board-page .board-task-card').first()).toBeVisible();
       if (screen.name === 'report') {
-        await expect(page.getByRole('region', { name: '나의 종합 평가 요약', exact: true })).toBeVisible();
-        const calculation = page.locator('.report-calculation-details');
-        if (await calculation.getAttribute('open') === null) await calculation.locator('summary').click();
-        expect(await page.locator('.report-composition-track > span').evaluateAll((segments) =>
+        const reportSummary = page.getByRole('region', { name: '나의 종합 평가 요약', exact: true });
+        await expect(reportSummary).toBeVisible();
+        await expect(reportSummary.locator('.report-calculation-details')).toBeVisible();
+        expect(await reportSummary.locator('.report-composition-track > span').evaluateAll((segments) =>
           segments.map((segment) => getComputedStyle(segment).backgroundColor)))
           .toEqual(['rgb(0, 168, 107)', 'rgb(37, 99, 235)', 'rgb(250, 204, 21)']);
-        // Keep the real mobile layout's collapsed calculation in the final capture.
-        if (viewport.name === 'mobile') await calculation.locator('summary').click();
       }
       if (screen.name === 'manager') await expect(page.locator('.dashboard-team-row:visible, .dashboard-team-card:visible').first()).toBeVisible();
       // This switch belongs to the preview environment, not to the product being introduced.
