@@ -1,6 +1,6 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sourceLocation } from '../src/lib/rag.js';
+import { sourceLocation, matchesRagSource } from '../src/lib/rag.js';
 import {
   previewContext,
   previewRequest,
@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 const base = '/api/teams/1/rag';
 test('PDF 근거는 페이지로, 텍스트 근거는 제목과 줄 범위로 표시한다', () => {
-  assert.equal(sourceLocation({ pageNumber: 3, startLine: 2, endLine: 4 }), 'PDF 3페이지');
+  assert.equal(sourceLocation({ pageNumber: 3, startLine: 2, endLine: 4 }), 'PDF 3페이지 · 2–4행');
   assert.equal(sourceLocation({ pageNumber: null, headingPath: ['정책'], startLine: 2, endLine: 4 }), '정책 · 2–4행');
 });
 
@@ -49,8 +49,8 @@ test('질문 결과의 근거는 현재 팀 자료·버전·실제 본문과 일
     assert.equal(ref.startLine, 1);
   }
 });
-test('미가입자·관리자는 자료 질문·준비 현황·원문에 접근할 수 없다', async () => {
-  for (const role of ['manager', 'participant']) {
+test('미가입자는 자료 질문·준비 현황·원문에 접근할 수 없다', async () => {
+  for (const role of ['participant']) {
     setPreviewRole(role);
     for (const [suffix, method, body] of [
       ['/questions', 'POST', { question: '범위?' }],
@@ -61,6 +61,51 @@ test('미가입자·관리자는 자료 질문·준비 현황·원문에 접근�
         status: 403,
       });
   }
+});
+test('해당 스페이스 관리자는 선택한 팀에 질문하고 준비 현황과 원문을 조회한다', async () => {
+  setPreviewRole('manager');
+  const status = await previewRequest(`${base}/index-status`);
+  assert.ok(status.readyCount > 0);
+  const answer = await previewRequest(`${base}/questions`, {
+    method: 'POST', body: { question: '프로젝트 범위는?' },
+  });
+  assert.equal(answer.answerable, true);
+  const reference = answer.references[0];
+  const source = await previewRequest(`${base}/sources/${reference.deliverableId}?expectedVersion=${reference.deliverableVersion}`);
+  assert.ok(source.content.includes(reference.quote));
+});
+test('관리자라도 다른 스페이스의 팀 자료에는 접근할 수 없다', async () => {
+  setPreviewRole('manager');
+  const context = previewContext();
+  const state = getMockState(context);
+  state.teams[1].team.spaceId = context.space.id + 1;
+  saveMockState(context, state);
+  for (const [suffix, method, body] of [
+    ['/questions', 'POST', { question: '범위?' }],
+    ['/index-status', 'GET'],
+    ['/sources/1001?expectedVersion=1', 'GET'],
+  ]) await assert.rejects(previewRequest(base + suffix, { method, body }), { status: 403 });
+});
+test('인용 위치는 PDF 페이지와 원문 줄을 함께 표시하고 일반 문서의 제목 경로를 유지한다', () => {
+  assert.equal(sourceLocation({ pageNumber: 2, startLine: 3, endLine: 5 }), 'PDF 2페이지 · 3–5행');
+  assert.equal(sourceLocation({ headingPath: ['정책', '예약'], startLine: 3, endLine: 5 }), '정책 › 예약 · 3–5행');
+  assert.equal(sourceLocation({ startLine: 1, endLine: 2 }), '본문 · 1–2행');
+});
+test('인용한 PDF 페이지·버전·줄 범위·인용문이 일치하는 원문만 표시할 수 있다', () => {
+  const reference = { deliverableId: 7, deliverableVersion: 0, pageNumber: 2, type: 'FILE',
+    startLine: 2, endLine: 3, quote: '현장 입장 확인은 오전 9시 30분에 시작합니다.' };
+  const source = { teamId: 1, deliverableId: 7, deliverableVersion: 0, pageNumber: 2, type: 'FILE',
+    title: '운영 안내', content: '운영 시간\n현장 입장 확인은 오전 9시 30분에 시작합니다.\n분실물 접수 안내' };
+  assert.equal(matchesRagSource(1, reference, source), true);
+  for (const change of [{ pageNumber: 1 }, { deliverableVersion: 1 }, { teamId: 2 },
+    { deliverableId: 8 }, { content: '같은 페이지 번호지만 인용문이 없습니다.' }]) {
+    assert.equal(matchesRagSource(1, reference, { ...source, ...change }), false);
+  }
+  for (const change of [{ startLine: 0 }, { endLine: 4 }, { startLine: 3, endLine: 2 }, { quote: '' },
+    { startLine: 1, endLine: 1 }]) {
+    assert.equal(matchesRagSource(1, { ...reference, ...change }, source), false);
+  }
+  assert.equal(matchesRagSource(1, { deliverableId: 7, deliverableVersion: 0 }, source), true);
 });
 test('자료 변경·삭제 후 이전 원문을 표시하지 않는다', async () => {
   const context = previewContext(),
@@ -155,6 +200,9 @@ test('자료 가이드는 답변 없음·다른 팀·버전이나 인용 범위�
   for (const change of [{ ready: false }, { teamId: 2 }, { deliverableVersion: reference.deliverableVersion + 1 }, { endLine: reference.endLine + 1 }]) {
     assert.equal(materialsGuideReady('materials-source', { answer, source: { ...source, ...change } }), false);
   }
+  const pdfAnswer = { ...answer, references: [{ ...reference, pageNumber: 2 }] };
+  assert.equal(materialsGuideReady('materials-source', { answer: pdfAnswer, source: { ...source, pageNumber: 2 } }), true);
+  assert.equal(materialsGuideReady('materials-source', { answer: pdfAnswer, source: { ...source, pageNumber: 1 } }), false);
 });
 
 test('자료 검색 가이드의 원문 설명은 열기 전·로딩·준비 완료·실패·다른 자료를 구분한다', async () => {

@@ -261,6 +261,7 @@ export function materialsGuideReady(stepId, { status, answer, source } = {}) {
   if (stepId === 'materials-source') return Boolean(hasAnswer && source?.ready && source.teamId === 1
     && answer.references.some((reference) => reference.deliverableId === source.deliverableId
       && reference.deliverableVersion === source.deliverableVersion
+      && (reference.pageNumber ?? null) === (source.pageNumber ?? null)
       && reference.startLine === source.startLine && reference.endLine === source.endLine));
   return false;
 }
@@ -268,6 +269,7 @@ export function materialsSourceGuideStep(step, { answer, source } = {}) {
   if (step.id !== 'materials-source' || !source) return step;
   const matchingCitation = answer?.teamId === source.teamId && answer?.references?.some((reference) =>
     reference.deliverableId === source.deliverableId && reference.deliverableVersion === source.deliverableVersion
+      && (reference.pageNumber ?? null) === (source.pageNumber ?? null)
       && reference.startLine === source.startLine && reference.endLine === source.endLine);
   if (!matchingCitation) return { ...step, title: '답변의 근거 자료를 열어 주세요',
     description: '현재 연 자료는 답변에서 인용한 원문과 다릅니다. 답변 아래 근거 자료의 ‘원문 확인’을 눌러 주세요.',
