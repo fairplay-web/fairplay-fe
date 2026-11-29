@@ -8,3 +8,10 @@
   .manager-team-links { width: 100%; }
   .manager-team-links > .ghost-button { flex-basis: 100%; text-align: left; justify-content: flex-start; }
 }
+
+@media (max-width: 360px) {
+  .manager-dashboard--team .dashboard-heading-actions .manager-team-links > button {
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+}

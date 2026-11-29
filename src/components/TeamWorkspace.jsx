@@ -123,7 +123,7 @@ export default function TeamWorkspace({
       approved && (deletionResource.loading || Boolean(deletionResource.error)),
   };
   const managerReadOnly = !approved && space.myRole === 'MANAGER';
-  const menus = managerReadOnly ? ['작업', ...availableTeamMenus(team)] : availableTeamMenus(team);
+  const menus = managerReadOnly ? ['작업', '팀 자료 검색', ...availableTeamMenus(team)] : availableTeamMenus(team);
   const currentMenu = menus.includes(menu) ? menu : null;
   const members = resource.data || [];
   const context = { space, team: workTeam, user, members, manager: false };
@@ -218,7 +218,7 @@ export default function TeamWorkspace({
               description="승인된 팀원만 작업과 팀 설정을 사용할 수 있습니다. 조회 가능한 팀 메뉴를 선택해 주세요."
             />
           )}
-          {currentMenu === '팀 자료 검색' && approved && (
+          {currentMenu === '팀 자료 검색' && (approved || managerReadOnly) && (
             <TeamRagSearch context={context} />
           )}
           {currentMenu === '팀 홈' && approved && (
