@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, Download, X } from 'lucide-react';
 import useResource from '../hooks/useResource.js';
 import { getRagSource } from '../api/rag.js';
 import { downloadRagSourceFile } from '../api/deliverables.js';
-import { sourceLocation, ragSourceErrorGuidance } from '../lib/rag.js';
+import { sourceLocation, matchesRagSource, ragSourceErrorGuidance } from '../lib/rag.js';
 import { ErrorNotice } from './ui.jsx';
 
 export default function RagSourcePanel({
@@ -37,7 +37,9 @@ export default function RagSourcePanel({
   useEffect(() => {
     panel.current?.focus({ preventScroll: true });
     return () => {
-      requestAnimationFrame(() => originalFocus.current?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) originalFocus.current?.focus({ preventScroll: true });
+      });
     };
   }, []);
   useEffect(() => {
@@ -51,21 +53,12 @@ export default function RagSourcePanel({
     }
   }, [resource.data]);
   const content = resource.data;
-  const matchesSource =
-    content?.teamId === teamId &&
-    content?.deliverableId === reference.deliverableId &&
-    content?.deliverableVersion === reference.deliverableVersion &&
-    (reference.pageNumber == null || content?.pageNumber === reference.pageNumber) &&
-    ['TEXT', 'FILE'].includes(content?.type) &&
-    (reference.type == null || content?.type === reference.type) &&
-    typeof content?.title === 'string' &&
-    typeof content?.content === 'string';
+  const matchesSource = matchesRagSource(teamId, reference, content);
   const reportSource = guide?.setMaterialsSource;
-  const sourceReady = Boolean(matchesSource && hasCitation && !resource.loading && !resource.error
-    && reference.endLine <= content.content.split('\n').length);
+  const sourceReady = Boolean(matchesSource && hasCitation && !resource.loading && !resource.error);
   const sourcePage = reference.pageNumber ?? (matchesSource ? content.pageNumber : null);
   const isFileSource = reference.type === 'FILE' || (matchesSource && content.type === 'FILE');
-  const location = sourcePage != null ? sourceLocation({ pageNumber: sourcePage })
+  const location = sourcePage != null ? sourceLocation({ ...reference, pageNumber: sourcePage })
     : hasCitation ? sourceLocation(reference) : isFileSource ? '' : '전체 원문';
   const downloadOriginal = async () => {
     setDownloading(true);
@@ -94,9 +87,9 @@ export default function RagSourcePanel({
   useEffect(() => {
     if (!guidedSource) return;
     reportSource({ ready: sourceReady, loading: resource.loading, error: Boolean(resource.error), teamId, deliverableId: reference.deliverableId,
-      deliverableVersion: reference.deliverableVersion, startLine: reference.startLine, endLine: reference.endLine });
+      deliverableVersion: reference.deliverableVersion, pageNumber: reference.pageNumber, startLine: reference.startLine, endLine: reference.endLine });
     return () => reportSource(null);
-  }, [guidedSource, reportSource, sourceReady, resource.loading, resource.error, teamId, reference.deliverableId, reference.deliverableVersion, reference.startLine, reference.endLine]);
+  }, [guidedSource, reportSource, sourceReady, resource.loading, resource.error, teamId, reference.deliverableId, reference.deliverableVersion, reference.pageNumber, reference.startLine, reference.endLine]);
   return (
     <aside
       className="rag-source-panel"

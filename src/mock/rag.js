@@ -42,8 +42,10 @@ export function previewRag(context, state, parts, url, method, body) {
   const teamId = Number(parts[2]),
     entry = state.teams[teamId];
   if (!entry) fail('TEAM_NOT_FOUND', '팀을 찾을 수 없습니다.', 404);
-  if (!entry.members.some((member) => member.userId === context.user.id))
-    fail('FORBIDDEN', '현재 팀원만 자료를 검색할 수 있습니다.', 403);
+  const isTeamMember = entry.members.some((member) => member.userId === context.user.id);
+  const isSpaceManager = context.space.myRole === 'MANAGER' && entry.team.spaceId === context.space.id;
+  if (!isTeamMember && !isSpaceManager)
+    fail('FORBIDDEN', '승인된 팀원과 해당 스페이스 관리자만 자료를 검색할 수 있습니다.', 403);
   const items = materialItems(entry, state),
     enabled = state.ragScenario !== 'disabled';
   if (parts[4] === 'index-status' && method === 'GET') {

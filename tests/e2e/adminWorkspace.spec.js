@@ -443,11 +443,16 @@ for (const width of [1440, 390, 320]) {
     await page.getByRole('combobox', { name: '자료 유형', exact: true }).selectOption('TEXT');
     await page.reload();
     await expect(links.getByRole('button', { name: '팀 자료 보기', exact: true })).toHaveAttribute('aria-current', 'page');
+    await links.getByRole('button', { name: '팀 자료 검색', exact: true }).click();
+    await expect(page).toHaveURL(/teams\/1\/materials-search$/);
+    await expect(page.getByRole('heading', { name: '팀 자료 검색', exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: '팀 자료에서 어떤 내용을 찾고 있나요?' })).toBeVisible();
+    await expect(links.getByRole('button', { name: '팀 자료 검색', exact: true })).toHaveAttribute('aria-current', 'page');
     await links.getByRole('button', { name: '← 팀 현황', exact: true }).click();
     await expect(page.getByRole('heading', { name: '삼위일체', exact: true })).toBeVisible();
     await expect(page.getByLabel('조회할 팀')).toHaveCount(0);
     await page.getByRole('button', { name: '← 팀 목록', exact: true }).click();
-    await expect(page.getByLabel('팀·리더 검색', { exact: true })).toHaveValue('삼위일체');
+    await expect(page.getByLabel('팀·팀원 검색', { exact: true })).toHaveValue('삼위일체');
     await expect(page.getByRole('group', { name: '팀 빠른 필터', exact: true }).getByRole('button', { name: '마감 지연', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('팀 정렬', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -55,8 +55,28 @@ export const noEvidenceMessage = (reason) =>
     NO_EVIDENCE: '확인할 항목을 하나씩 나누어 질문해 보세요.',
   })[reason] || '질문을 구체화하거나 검색 가능한 자료를 확인해 보세요.';
 export function sourceLocation(reference) {
-  if (Number.isInteger(reference.pageNumber)) return `PDF ${reference.pageNumber}페이지`;
+  if (Number.isInteger(reference.pageNumber)) {
+    const lines = Number.isInteger(reference.startLine) && Number.isInteger(reference.endLine)
+      ? ` · ${reference.startLine}–${reference.endLine}행` : '';
+    return `PDF ${reference.pageNumber}페이지${lines}`;
+  }
   return `${reference.headingPath?.join(' › ') || '본문'} · ${reference.startLine}–${reference.endLine}행`;
+}
+export function matchesRagSource(teamId, reference, source) {
+  if (!source || source.teamId !== teamId ||
+    source.deliverableId !== reference.deliverableId ||
+    source.deliverableVersion !== reference.deliverableVersion ||
+    (reference.pageNumber != null && source.pageNumber !== reference.pageNumber) ||
+    !['TEXT', 'FILE'].includes(source.type) ||
+    (reference.type != null && source.type !== reference.type) ||
+    typeof source.title !== 'string' || typeof source.content !== 'string') return false;
+  if (reference.startLine == null && reference.endLine == null && reference.quote == null) return true;
+  if (!Number.isInteger(reference.startLine) || !Number.isInteger(reference.endLine) ||
+    reference.startLine < 1 || reference.endLine < reference.startLine ||
+    typeof reference.quote !== 'string' || !reference.quote.trim()) return false;
+  const lines = source.content.split('\n');
+  return reference.endLine <= lines.length &&
+    lines.slice(reference.startLine - 1, reference.endLine).join('\n').includes(reference.quote);
 }
 export function ragSourceErrorGuidance(error) {
   return (
